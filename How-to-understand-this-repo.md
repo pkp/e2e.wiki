@@ -1,0 +1,253 @@
+# pkp-e2e — Repository Guide
+
+A high-level map of the [pkp-e2e](https://github.com/jardakotesovec/pkp-e2e) repository: what each area is for, where the reports live, and how to read them.
+
+*Snapshot as of 17 October 2026 (updated from 13 October: adds the temporary `ore` branch for OJS and moves all security findings to the private repo). The repo is maintained by AI agents and changes daily, so counts and file names will drift. The structure described here is stable.*
+
+---
+
+## What this repository is
+
+pkp-e2e is the single home of the end-to-end (e2e) testing campaign for **OJS, OMP and OPS**. It holds four kinds of content:
+
+1. **Specs**: plain-language descriptions of how each product feature behaves.
+2. **Tests**: Playwright test suites that check that behavior against the real applications.
+3. **Reports and issues**: write-ups of defects and regressions found along the way.
+4. **Process and tracking docs**: the rules the AI agents follow and the live state of the work.
+
+Nothing test-related lives in the application repositories themselves. The suites run from this repo against separate checkouts of the apps.
+
+### Who maintains it
+
+The work is done by a resident AI QA agent running scheduled sessions:
+
+| Session | When | What it does |
+|---|---|---|
+| **Upstream session** | Weekdays, midday | Reads new commits on the apps' `main` (and `stable-3_5_0` and `ore`), flags regressions, keeps the suite in step with app changes. |
+| **Housekeeping session** | Daily, 07:00 | Works through the backlog, builds or revises features, writes spec defects up as issue reports. |
+
+The agent also takes on-request work from the team on Mattermost:
+
+| Request | What it produces |
+|---|---|
+| **PR review**: an app PR shared with a request to check it before merging | A companion branch in this repo, named like the app PR. |
+| **Plugin review**: a `pkp/plugin-gallery` PR (a new third-party plugin or release) shared with a request to review it | A private review report. The plugin's code only runs inside the plugin sandbox (see `sandbox/` below), and the report is kept out of this repo. |
+
+Up to four agent sessions can run at once, each in its own copy ("slot") of the repo.
+
+### The `ore` branch (temporary, OJS only)
+
+The ORE project runs OJS in production from an `ore` branch of pkp/ojs, pkp/pkp-lib and pkp/ui-library until OJS 3.6 is released. This repo has a matching **`ore` branch** holding the OJS suite for it. It only receives copies of changes made on `main` and nothing new is built on it. The upstream session reads `ore` daily after `main`, and PRs into `ore` get a companion branch cut from it. Regressions found only on `ore` get a report in `docs/reports/ore/` rather than a spec entry. Everything about `ore` is removed once ORE moves to 3.6. Details: `docs/process/MAINTENANCE.md` ("The ore branch").
+
+---
+
+## The big picture
+
+```
+pkp-e2e/
+├── docs/          ← Start here. Everything a human reads.
+│   ├── specs/       What each feature does (U01–U75)
+│   ├── issues/      Defects written up for the team (one file per GitHub issue)
+│   ├── reports/     Urgent write-ups: regressions, PR problems, research
+│   ├── tracking/    Live status: progress, CI health, backlog
+│   └── process/     The rulebook the agents follow
+├── apps/          ← Per-app test suites (ojs / omp / ops)
+├── shared/        ← Code shared by all three apps' tests
+├── configs/       ← One Playwright config per app
+├── bin/           ← Helper scripts (npm run …)
+├── sandbox/       ← Locked-down environment for running third-party plugins
+└── .github/       ← CI workflows
+```
+
+Most people only need `docs/`. The other folders are the test machinery.
+
+---
+
+## The areas
+
+### `docs/specs/`: the features
+
+**What it is:** One spec per feature, numbered **U01 to U75** (for example `U01-login-and-sessions.md`, `U21-submission-wizard.md`, `U51-subscriptions.md`). Each spec covers that feature across all three apps.
+
+**Use it to:** Understand how a feature is supposed to work, what's been tested, and what's known to be broken.
+
+**Inside each spec:**
+- **Purpose, Actors & permissions, Fields & validation, Rules & state**: how the feature works.
+- **Canonical scenarios**: the scenarios a tester can act out (these map 1:1 to the automated tests).
+- **Findings register**: the most useful section for QA. It lists every problem found:
+  - 🐞 defect
+  - ❓ needs a product decision
+  - ✅ intended difference between apps
+- **Footnotes and Reference**: evidence and code locations. You can usually skip these.
+
+**Reading tip:** `docs/specs/GLOSSARY.md` → *"Reading a spec"* explains the markers (⚠, `{OJS OMP}` badges, `A1`/`OMP2` IDs).
+
+---
+
+### `docs/issues/`: defect write-ups for the team
+
+**What it is:** The largest folder (700+ files). Each file is one defect from a spec's Findings register, written up for developers and filed as a GitHub issue on pkp-e2e.
+
+**Naming:** `U<feature>-<entry>-<short-description>.md`
+
+| Part | Meaning | Example |
+|---|---|---|
+| `U01` | The feature/spec it belongs to | U01 = Login & sessions |
+| `A10` | The register entry in that spec. `A` = all apps; `OJS1`, `OMP2`, `OPS1` = one app only | `A10` |
+| slug | What goes wrong | `edit-user-hides-clears-change-password` |
+
+So `U01-A10-edit-user-hides-clears-change-password.md` is entry A10 in the Login & sessions spec.
+
+**Every issue starts with the same header**, so you can triage from the top:
+- **Severity**: critical / high / medium / low
+- **Effort**: small / medium / large
+- **Kind**: regression / intention gap / defect
+- **Affects**: which apps on `main`, 3.5, 3.4, 3.3
+- **Introduced**: the commit or PR that caused it, if traced
+- **Tracked in**: link back to the spec entry
+
+This is followed by **Summary**, **Impact**, **Steps** (to reproduce), **Cause**, **Proposed fix** and **Evidence**. The Summary alone should tell you whether it matters.
+
+**Lifecycle:** The file is deleted when the GitHub issue closes. Closed issues live on in git history.
+
+**To find issues for a feature:** filter by prefix, for example everything starting `U21-` for the submission wizard.
+
+**Not here: security faults.** Anything that could be a security weakness, on any branch, is never written up here. It becomes a finding in the private repo `jardakotesovec/pkp-e2e-sec`, with its GitHub issue on that repo's own tracker.
+
+---
+
+### `docs/reports/`: urgent and one-off write-ups
+
+**What it is:** Time-sensitive reports posted to the team the same day. These include confirmed regressions, a PR that introduced a bug, a fix that missed part of its issue, and research write-ups such as performance or flaky-test investigations.
+
+**Naming:** `<date>-<repo>-<PR or issue number>.md`, or `<date>-<app>-<short-description>.md`
+
+- `2026-10-08-pkp-lib-13260.md`: about pkp-lib #13260
+- `2026-09-26-ojs-sitemap-lists-no-article.md`: an OJS defect with no PR attached
+- `2026-09-15-flake-investigation.md`: a research write-up
+
+Some entries are `.patch` files (proposed code fixes). Images used in reports are in `img/`. Regressions found only on the temporary `ore` branch go in `ore/`, named the same way.
+
+**Lifecycle:** Deleted once the team has acted on them, so this folder only shows what's still open.
+
+**Issues vs reports in one line:** *issues* are the backlog of known defects. *Reports* are "the team needs to see this now."
+
+**Not here: plugin review reports.** Reviews of third-party plugins for the Plugin Gallery are private until the plugin's author has fixed what was found. They live in the private repo `jardakotesovec/pkp-e2e-sec` under `plugin-reviews/<product>-<version>.md`, and are posted in the requester's Mattermost thread. Nothing about a reviewed plugin appears in this repo, the gallery PR, or anywhere public. Ask a maintainer for access.
+
+---
+
+### `docs/tracking/`: live status
+
+The dashboard of the campaign. These files only hold what's open; resolved items are removed.
+
+| File | Use it to answer… |
+|---|---|
+| `PROGRESS.md` | What's the status of each feature? (one row per U-number: scenarios, done/pending, defect counts, latest notes). The banner at the top says the current mode. |
+| `FEATURE-MAP.md` | What screens and behaviors does each of the 75 features cover? |
+| `ci-triage.md` | Is this CI failure already known? Check here **first** before calling a red build new. |
+| `upstream-sync.md` / `upstream-sync-stable-3_5_0.md` / `upstream-sync-ore.md` | Which app commits has the suite been checked against (on `main`, the 3.5 line and `ore`)? |
+| `assignments.md` | Who on the team should take each open issue? |
+| `app-changes.md` | Which app bugs do the tests work around? |
+| `incidentals.md` | Things noticed in passing on another feature, waiting to be folded into a spec. |
+| `friction.md` | What slowed the agents down (process feedback). |
+| `parity-ledger.md` | Evidence that test data matches what a real user would create. |
+| `UNASSIGNED.md` and `atlas/` | The full inventory of every screen, route, API, email and so on in the apps, and anything no spec has claimed yet. |
+
+---
+
+### `docs/process/`: the rulebook
+
+How the agents work. You rarely need this unless you're reviewing or changing the process.
+
+| File | What it defines |
+|---|---|
+| `RUNBOOK.md` | The main loop: how a feature goes from nothing to a verified spec with passing tests, and where each finding goes. |
+| `MAINTENANCE.md` | What the scheduled sessions do day to day (upstream sync, housekeeping, PR reviews, Mattermost norms). |
+| `TEMPLATE.md` | How a spec is written. |
+| `REPORT.md` | How issues and reports are written, including the **severity and effort scales**. |
+| `PRINCIPLES.md` | The rules every test follows. |
+| `harness.md`, `patterns.md`, `scenarios.md`, `users.md` | How the test harness works, coding conventions, test data and the seeded user accounts. |
+| `dataset.md` | PKP's default test dataset; issue reproduction steps start from it. |
+| `briefs/` | Prompt templates for each type of sub-agent (spec author, test author, issue writer, and the plugin reviewers `plugin-read` and `plugin-drive`). |
+
+---
+
+### `apps/`, `shared/`, `configs/`: the test code
+
+| Folder | What's in it |
+|---|---|
+| `apps/ojs/`, `apps/omp/`, `apps/ops/` | Each app's Playwright tests (`playwright/tests/U01-…spec.js`, one per feature, named to match the specs) plus page objects and PHP "overlays" that add a test-data API to the app. |
+| `shared/playwright/` | Harness code shared by all three apps: setup, reset, email checking (Mailpit), test data builders, and `checks/` (small scripts the agents kept as evidence for findings). |
+| `shared/php/` | PHP test-seeding classes copied into the app checkout. |
+| `configs/` | One Playwright config per app. |
+
+The test file names follow the spec numbers, so `apps/ojs/playwright/tests/U21-submission-wizard.spec.js` tests what `docs/specs/U21-submission-wizard.md` describes.
+
+---
+
+### `sandbox/`: the plugin sandbox
+
+**What it is:** A locked-down environment, on the agents' VM only, where a third-party plugin's code is installed and exercised during a plugin review. It was added on 12 October 2026. The plugin never runs in the normal test checkouts or as the agent's own user.
+
+**How it's contained:**
+- A rootless Podman pod owned by a separate user with no credentials and no login, running OJS on `stable-3_5_0` with PKP's test dataset.
+- Every outbound network request from the pod is logged and dropped, unless the person who asked for the review allowed a specific host.
+- Its own disk, memory and CPU limits. Only one review can use it at a time.
+
+**What's in it:**
+
+| Path | Purpose |
+|---|---|
+| `pod.sh` | Starts and stops the pod, takes file and database snapshots, collects logs. |
+| `images/` | Container definitions for the PHP app and a DNS logger that records lookups and answers none. |
+| `vm/` | One-time root setup on the VM: sandbox user, firewall rule, egress helper, dispatcher. |
+| `drive-guard.js` | Keeps the review's browser on the pod; any other site it tries to reach is blocked and logged. |
+| `canary/probe.php` | A harmless stand-in plugin that tries every way out; re-run it after any sandbox change to prove the walls hold. |
+
+**How a plugin review flows:** `bin/plugin-fetch.js` downloads the package and checks it against its source (integrity) → an agent reads the code and decides "run" or "do not run" → `bin/plugin-sandbox.js` stages the plugin and an agent drives it in the sandbox → a private report goes to `pkp-e2e-sec`. Full details are in `docs/process/MAINTENANCE.md` ("Plugin review") and `docs/process/harness.md` ("The plugin sandbox").
+
+**Do you need it?** Only if you're reviewing plugins or changing the sandbox. It plays no part in the OJS/OMP/OPS test suites or the issue reports.
+
+---
+
+### `bin/` and `.github/`: tooling and CI
+
+- **`bin/`**: scripts behind the `npm run` commands (fetching app checkouts, mounting the PHP overlays, running suites, CI helpers), plus `plugin-fetch.js` and `plugin-sandbox.js` for plugin reviews.
+- **`.github/workflows/e2e.yml`**: runs all three suites on push, on pull requests to `main`, and **nightly**. `run-app.yml` is the reusable job that the app repos (`pkp/ojs`, `pkp/omp`, `pkp/ops`) also call on their own pushes.
+- **CI artifacts:** failed or flaky runs upload Playwright results and server logs to the GitHub Actions run (`playwright-artifacts-<app>-<shard>`).
+
+---
+
+## Quick reference: "I want to…"
+
+| I want to… | Go to |
+|---|---|
+| Understand how a feature works | `docs/specs/U##-….md` |
+| See every known problem with a feature | The spec's **Findings register** section |
+| Find issues ready for developers | `docs/issues/` (filter by `U##-` prefix) |
+| See what needs attention right now | `docs/reports/` |
+| Check overall progress | `docs/tracking/PROGRESS.md` |
+| Know whether a CI failure is already known | `docs/tracking/ci-triage.md` |
+| Find who should own an issue | `docs/tracking/assignments.md` |
+| Understand severity/effort labels | `docs/process/REPORT.md` |
+| Decode spec markers (⚠, 🐞, `{OJS OMP}`) | `docs/specs/GLOSSARY.md` → "Reading a spec" |
+| Find a plugin review report | Private repo `pkp-e2e-sec` → `plugin-reviews/` (not in this repo) |
+| Understand how plugins are sandboxed | `sandbox/` and `docs/process/harness.md` → "The plugin sandbox" |
+| See the full documentation map | `docs/README.md` |
+
+---
+
+## Running it locally (optional)
+
+For anyone who wants to run tests themselves:
+
+```bash
+cp .env.example .env
+npm ci
+npm run fetch-apps     # clone OJS/OMP/OPS into checkouts/ and set them up
+npm run mount          # copy the PHP test overlays into the checkouts
+npm run test:ojs       # or test:omp, test:ops
+```
+
+Full suites normally run on CI rather than locally. `npm run backlog` prints the housekeeping session's open work queue. Details are in `docs/process/harness.md`.
+
