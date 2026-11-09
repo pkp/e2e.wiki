@@ -2,7 +2,7 @@
 
 A high-level map of the [pkp-e2e](https://github.com/jardakotesovec/pkp-e2e) repository: what each area is for, where the reports live, and how to read them.
 
-*Snapshot as of 17 October 2026 (updated from 13 October: adds the temporary `ore` branch for OJS and moves all security findings to the private repo). The repo is maintained by AI agents and changes daily, so counts and file names will drift. The structure described here is stable.*
+*Snapshot as of 7 November 2026 (updated from 31 October: adds the pkp-lib issue triage in `docs/tracking/`; up to three sessions at once). The repo is maintained by AI agents and changes daily, so counts and file names will drift. The structure described here is stable.*
 
 ---
 
@@ -23,17 +23,17 @@ The work is done by a resident AI QA agent running scheduled sessions:
 
 | Session | When | What it does |
 |---|---|---|
-| **Upstream session** | Weekdays, midday | Reads new commits on the apps' `main` (and `stable-3_5_0` and `ore`), flags regressions, keeps the suite in step with app changes. |
+| **Upstream session** | Weekdays, midday | Reads new commits on the apps' `main` (and `stable-3_5_0` and `ore`), flags regressions, keeps the suite in step with app changes. On Mondays its summary also gives the weekly regression count. |
 | **Housekeeping session** | Daily, 07:00 | Works through the backlog, builds or revises features, writes spec defects up as issue reports. |
 
 The agent also takes on-request work from the team on Mattermost:
 
 | Request | What it produces |
 |---|---|
-| **PR review**: an app PR shared with a request to check it before merging | A companion branch in this repo, named like the app PR. |
+| **PR review**: an app PR shared with a request to check it before merging | A companion branch in this repo, named like the app PR, and a report in `docs/reports/pr-review/` if it finds problems. |
 | **Plugin review**: a `pkp/plugin-gallery` PR (a new third-party plugin or release) shared with a request to review it | A private review report. The plugin's code only runs inside the plugin sandbox (see `sandbox/` below), and the report is kept out of this repo. |
 
-Up to four agent sessions can run at once, each in its own copy ("slot") of the repo.
+Up to three agent sessions can run at once, each in its own copy ("slot") of the repo.
 
 ### The `ore` branch (temporary, OJS only)
 
@@ -126,9 +126,11 @@ This is followed by **Summary**, **Impact**, **Steps** (to reproduce), **Cause**
 - `2026-09-26-ojs-sitemap-lists-no-article.md`: an OJS defect with no PR attached
 - `2026-09-15-flake-investigation.md`: a research write-up
 
-Some entries are `.patch` files (proposed code fixes). Images used in reports are in `img/`. Regressions found only on the temporary `ore` branch go in `ore/`, named the same way.
+Some entries are `.patch` files (proposed code fixes). Images used in reports are in `img/` (`pr-review/` has its own `img/`). Two subfolders hold reports named the same way:
+- `pr-review/`: problems found in an app PR that isn't merged yet (from a PR review, or a developer's PR that fails the suite). At the merge the report is deleted if the PR fixed it, or moved up into `docs/reports/` if the merged code still has the problem.
+- `ore/`: regressions found only on the temporary `ore` branch.
 
-**Lifecycle:** Deleted once the team has acted on them, so this folder only shows what's still open.
+**Lifecycle:** Deleted once the team has acted on them, so this folder only shows what's still open. A weekly count of open, closed and new reports (regressions apart), with where each closed one went, is kept in `docs/tracking/regression-metrics.md`. The count covers only the top level of `docs/reports/`, not its subfolders; a PR report moved up at the merge counts as new.
 
 **Issues vs reports in one line:** *issues* are the backlog of known defects. *Reports* are "the team needs to see this now."
 
@@ -138,7 +140,7 @@ Some entries are `.patch` files (proposed code fixes). Images used in reports ar
 
 ### `docs/tracking/`: live status
 
-The dashboard of the campaign. These files only hold what's open; resolved items are removed.
+The dashboard of the campaign. These files only hold what's open; resolved items are removed. The exceptions are `regression-metrics.md`, whose weekly rows are kept as history, and `pkp-lib-triage.md`, which records every pkp-lib issue it reviewed whatever the outcome.
 
 | File | Use it to answer… |
 |---|---|
@@ -149,6 +151,8 @@ The dashboard of the campaign. These files only hold what's open; resolved items
 | `assignments.md` | Who on the team should take each open issue? |
 | `app-changes.md` | Which app bugs do the tests work around? |
 | `incidentals.md` | Things noticed in passing on another feature, waiting to be folded into a spec. |
+| `regression-metrics.md` | How many regressions were open, closed and new each week, and what closed them? (one row per week, kept as history; `npm run regressions` produces it) |
+| `pkp-lib-triage.md` | Which of the issues open on pkp/pkp-lib are still real bugs? (a triage of every issue open there on 5 November 2026: what kind of issue it is, whether a bug is still on `main` and 3.5, and the pkp-e2e issue tracking it; open bugs not yet tracked read "to file") |
 | `friction.md` | What slowed the agents down (process feedback). |
 | `parity-ledger.md` | Evidence that test data matches what a real user would create. |
 | `UNASSIGNED.md` and `atlas/` | The full inventory of every screen, route, API, email and so on in the apps, and anything no spec has claimed yet. |
@@ -229,6 +233,7 @@ The test file names follow the spec numbers, so `apps/ojs/playwright/tests/U21-s
 | Check overall progress | `docs/tracking/PROGRESS.md` |
 | Know whether a CI failure is already known | `docs/tracking/ci-triage.md` |
 | Find who should own an issue | `docs/tracking/assignments.md` |
+| See the weekly regression count | `docs/tracking/regression-metrics.md` |
 | Understand severity/effort labels | `docs/process/REPORT.md` |
 | Decode spec markers (⚠, 🐞, `{OJS OMP}`) | `docs/specs/GLOSSARY.md` → "Reading a spec" |
 | Find a plugin review report | Private repo `pkp-e2e-sec` → `plugin-reviews/` (not in this repo) |
@@ -250,4 +255,3 @@ npm run test:ojs       # or test:omp, test:ops
 ```
 
 Full suites normally run on CI rather than locally. `npm run backlog` prints the housekeeping session's open work queue. Details are in `docs/process/harness.md`.
-
