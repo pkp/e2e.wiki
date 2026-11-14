@@ -2,7 +2,7 @@
 
 A high-level map of the [pkp-e2e](https://github.com/jardakotesovec/pkp-e2e) repository: what each area is for, where the reports live, and how to read them.
 
-*Snapshot as of 7 November 2026 (updated from 31 October: adds the pkp-lib issue triage in `docs/tracking/`; up to three sessions at once). The repo is maintained by AI agents and changes daily, so counts and file names will drift. The structure described here is stable.*
+*Snapshot as of 14 November 2026 (updated from 7 November: stable versions get their own specs and tests in `lines/`; `ore` moves from a branch to a folder; daily run on other PHP and database setups; housekeeping now weekdays at 05:00). The repo is maintained by AI agents and changes daily, so counts and file names will drift. The structure described here is stable.*
 
 ---
 
@@ -24,7 +24,7 @@ The work is done by a resident AI QA agent running scheduled sessions:
 | Session | When | What it does |
 |---|---|---|
 | **Upstream session** | Weekdays, midday | Reads new commits on the apps' `main` (and `stable-3_5_0` and `ore`), flags regressions, keeps the suite in step with app changes. On Mondays its summary also gives the weekly regression count. |
-| **Housekeeping session** | Daily, 07:00 | Works through the backlog, builds or revises features, writes spec defects up as issue reports. |
+| **Housekeeping session** | Weekdays, 05:00 (Prague time) | Works through the backlog, builds or revises features, writes spec defects up as issue reports. |
 
 The agent also takes on-request work from the team on Mattermost:
 
@@ -32,12 +32,13 @@ The agent also takes on-request work from the team on Mattermost:
 |---|---|
 | **PR review**: an app PR shared with a request to check it before merging | A companion branch in this repo, named like the app PR, and a report in `docs/reports/pr-review/` if it finds problems. |
 | **Plugin review**: a `pkp/plugin-gallery` PR (a new third-party plugin or release) shared with a request to review it | A private review report. The plugin's code only runs inside the plugin sandbox (see `sandbox/` below), and the report is kept out of this repo. |
+| **Build-out**: a request such as "start the build-out for 3.5 for 3 specs" | Specs and tests for those features on a stable version, in its folder under `lines/` (see below). |
 
 Up to three agent sessions can run at once, each in its own copy ("slot") of the repo.
 
-### The `ore` branch (temporary, OJS only)
+### The `ore` version (temporary, OJS only)
 
-The ORE project runs OJS in production from an `ore` branch of pkp/ojs, pkp/pkp-lib and pkp/ui-library until OJS 3.6 is released. This repo has a matching **`ore` branch** holding the OJS suite for it. It only receives copies of changes made on `main` and nothing new is built on it. The upstream session reads `ore` daily after `main`, and PRs into `ore` get a companion branch cut from it. Regressions found only on `ore` get a report in `docs/reports/ore/` rather than a spec entry. Everything about `ore` is removed once ORE moves to 3.6. Details: `docs/process/MAINTENANCE.md` ("The ore branch").
+The ORE project runs OJS in production from an `ore` branch of pkp/ojs, pkp/pkp-lib and pkp/ui-library until OJS 3.6 is released. Its OJS specs and tests live in the folder **`lines/ore/`** (until 12 November 2026 they were on a separate `ore` branch of this repo, now gone). The folder only receives the changes the team ports to `ore`, and nothing new is built for it. The upstream session reads `ore` daily after `main`; its suite runs every night and on every push and PR to pkp/ojs `ore`. Regressions found only on `ore` get a report in `docs/reports/ore/` rather than a spec entry. Everything about `ore` is removed once ORE moves to 3.6. Details: `docs/process/MAINTENANCE.md` ("The ore version").
 
 ---
 
@@ -51,6 +52,7 @@ pkp-e2e/
 │   ├── reports/     Urgent write-ups: regressions, PR problems, research
 │   ├── tracking/    Live status: progress, CI health, backlog
 │   └── process/     The rulebook the agents follow
+├── lines/         ← Specs and tests for stable versions (3.5, ore)
 ├── apps/          ← Per-app test suites (ojs / omp / ops)
 ├── shared/        ← Code shared by all three apps' tests
 ├── configs/       ← One Playwright config per app
@@ -59,7 +61,7 @@ pkp-e2e/
 └── .github/       ← CI workflows
 ```
 
-Most people only need `docs/`. The other folders are the test machinery.
+Most people only need `docs/`. The other folders are the test machinery. Everything at the top level describes the apps' `main`; stable versions have their own copies under `lines/`.
 
 ---
 
@@ -126,9 +128,9 @@ This is followed by **Summary**, **Impact**, **Steps** (to reproduce), **Cause**
 - `2026-09-26-ojs-sitemap-lists-no-article.md`: an OJS defect with no PR attached
 - `2026-09-15-flake-investigation.md`: a research write-up
 
-Some entries are `.patch` files (proposed code fixes). Images used in reports are in `img/` (`pr-review/` has its own `img/`). Two subfolders hold reports named the same way:
+Some entries are `.patch` files (proposed code fixes). Images used in reports are in `img/` (`pr-review/` has its own `img/`). Subfolders hold reports named the same way, and appear only while they have something open:
 - `pr-review/`: problems found in an app PR that isn't merged yet (from a PR review, or a developer's PR that fails the suite). At the merge the report is deleted if the PR fixed it, or moved up into `docs/reports/` if the merged code still has the problem.
-- `ore/`: regressions found only on the temporary `ore` branch.
+- `ore/` and `<branch>/` (for example `stable-3_5_0/`): faults of medium severity or higher found only on that version. Bugs a version shares with `main` are reported from `main`.
 
 **Lifecycle:** Deleted once the team has acted on them, so this folder only shows what's still open. A weekly count of open, closed and new reports (regressions apart), with where each closed one went, is kept in `docs/tracking/regression-metrics.md`. The count covers only the top level of `docs/reports/`, not its subfolders; a PR report moved up at the merge counts as new.
 
@@ -145,6 +147,7 @@ The dashboard of the campaign. These files only hold what's open; resolved items
 | File | Use it to answer… |
 |---|---|
 | `PROGRESS.md` | What's the status of each feature? (one row per U-number: scenarios, done/pending, defect counts, latest notes). The banner at the top says the current mode. |
+| `PROGRESS-stable-3_5_0.md` | Which features have been built for 3.5 so far? (the same kind of row per feature, in build order; also the queue of the 3.5 build-out) |
 | `FEATURE-MAP.md` | What screens and behaviors does each of the 75 features cover? |
 | `ci-triage.md` | Is this CI failure already known? Check here **first** before calling a red build new. |
 | `upstream-sync.md` / `upstream-sync-stable-3_5_0.md` / `upstream-sync-ore.md` | Which app commits has the suite been checked against (on `main`, the 3.5 line and `ore`)? |
@@ -153,6 +156,7 @@ The dashboard of the campaign. These files only hold what's open; resolved items
 | `incidentals.md` | Things noticed in passing on another feature, waiting to be folded into a spec. |
 | `regression-metrics.md` | How many regressions were open, closed and new each week, and what closed them? (one row per week, kept as history; `npm run regressions` produces it) |
 | `pkp-lib-triage.md` | Which of the issues open on pkp/pkp-lib are still real bugs? (a triage of every issue open there on 5 November 2026: what kind of issue it is, whether a bug is still on `main` and 3.5, and the pkp-e2e issue tracking it; open bugs not yet tracked read "to file") |
+| `coverage-revision/` | Working notes while a shipped feature's coverage is being revised (one file per feature, deleted when the revision closes). |
 | `friction.md` | What slowed the agents down (process feedback). |
 | `parity-ledger.md` | Evidence that test data matches what a real user would create. |
 | `UNASSIGNED.md` and `atlas/` | The full inventory of every screen, route, API, email and so on in the apps, and anything no spec has claimed yet. |
@@ -167,12 +171,13 @@ How the agents work. You rarely need this unless you're reviewing or changing th
 |---|---|
 | `RUNBOOK.md` | The main loop: how a feature goes from nothing to a verified spec with passing tests, and where each finding goes. |
 | `MAINTENANCE.md` | What the scheduled sessions do day to day (upstream sync, housekeeping, PR reviews, Mattermost norms). |
+| `VERSIONS.md` | How a stable version gets its own specs and tests in `lines/`, and how they are kept in step with `main`. |
 | `TEMPLATE.md` | How a spec is written. |
 | `REPORT.md` | How issues and reports are written, including the **severity and effort scales**. |
 | `PRINCIPLES.md` | The rules every test follows. |
-| `harness.md`, `patterns.md`, `scenarios.md`, `users.md` | How the test harness works, coding conventions, test data and the seeded user accounts. |
+| `harness.md`, `patterns.md`, `scenarios.md`, `users.md` | How the test harness works, coding conventions, test data and the seeded user accounts. `harness.md` and `patterns.md` open with "Start here", naming the sections worth reading; the rest is reference. |
 | `dataset.md` | PKP's default test dataset; issue reproduction steps start from it. |
-| `briefs/` | Prompt templates for each type of sub-agent (spec author, test author, issue writer, and the plugin reviewers `plugin-read` and `plugin-drive`). |
+| `briefs/` | Prompt templates for each type of sub-agent (spec author, test author, issue writer, the plugin reviewers `plugin-read` and `plugin-drive`, and `version.md`, the block added for work on a stable version). |
 
 ---
 
@@ -186,6 +191,21 @@ How the agents work. You rarely need this unless you're reviewing or changing th
 | `configs/` | One Playwright config per app. |
 
 The test file names follow the spec numbers, so `apps/ojs/playwright/tests/U21-submission-wizard.spec.js` tests what `docs/specs/U21-submission-wizard.md` describes.
+
+---
+
+### `lines/`: stable versions
+
+**What it is:** One folder per stable version the campaign covers, named like its branch. Each holds whole copies of what describes or drives the product on that version: specs, glossary, tests, page objects, test data code and a Playwright config. The process docs, tooling, issue reports and tracking files exist once at the top level and are shared.
+
+| Folder | What it holds |
+|---|---|
+| `lines/stable-3_5_0/` | OJS, OMP and OPS on 3.5, built feature by feature (started 11 November 2026). A feature not in the folder has not been built for 3.5 yet; `docs/tracking/PROGRESS-stable-3_5_0.md` says which are done. |
+| `lines/ore/` | OJS on the temporary `ore` branch, every feature (see "The `ore` version" above). |
+
+**How it's kept:** A version's specs follow the changes ported to it and corrections found on `main`, but no new bugs are hunted there. Its findings register is a copy of `main`'s kept true for the version, not a second place to collect bugs. Future versions (3.6 on) get their folder copied whole on the day the stable branch is cut. Details: `docs/process/VERSIONS.md`.
+
+`docs/specs/lines/` holds leftover notes from the pilot, deleted once the feature they describe is built.
 
 ---
 
@@ -217,7 +237,9 @@ The test file names follow the spec numbers, so `apps/ojs/playwright/tests/U21-s
 ### `bin/` and `.github/`: tooling and CI
 
 - **`bin/`**: scripts behind the `npm run` commands (fetching app checkouts, mounting the PHP overlays, running suites, CI helpers), plus `plugin-fetch.js` and `plugin-sandbox.js` for plugin reviews.
-- **`.github/workflows/e2e.yml`**: runs all three suites on push, on pull requests to `main`, and **nightly**. `run-app.yml` is the reusable job that the app repos (`pkp/ojs`, `pkp/omp`, `pkp/ops`) also call on their own pushes.
+- **`bin/`** also has `line-cut.js`, which copies features into a version's folder under `lines/`.
+- **`.github/workflows/e2e.yml`**: runs all three suites on push, on pull requests to `main`, and **nightly** (the nightly also runs the `ore` suite). `run-app.yml` is the reusable job that the app repos (`pkp/ojs`, `pkp/omp`, `pkp/ops`) also call on their own pushes; it can run a version's suite from `lines/`.
+- **`.github/workflows/e2e-matrix.yml`**: once a day, runs `main`'s suites on the other PHP and database combinations PKP tests on (PHP 8.2; MySQL 8.0, MariaDB 10.11). Everything else runs on PHP 8.3 with PostgreSQL. Failures seen only there have their own section in `ci-triage.md`; details in `docs/process/MAINTENANCE.md` ("The configurations run").
 - **CI artifacts:** failed or flaky runs upload Playwright results and server logs to the GitHub Actions run (`playwright-artifacts-<app>-<shard>`).
 
 ---
@@ -231,6 +253,7 @@ The test file names follow the spec numbers, so `apps/ojs/playwright/tests/U21-s
 | Find issues ready for developers | `docs/issues/` (filter by `U##-` prefix) |
 | See what needs attention right now | `docs/reports/` |
 | Check overall progress | `docs/tracking/PROGRESS.md` |
+| See what's built for 3.5 | `docs/tracking/PROGRESS-stable-3_5_0.md` and `lines/stable-3_5_0/` |
 | Know whether a CI failure is already known | `docs/tracking/ci-triage.md` |
 | Find who should own an issue | `docs/tracking/assignments.md` |
 | See the weekly regression count | `docs/tracking/regression-metrics.md` |
@@ -254,4 +277,4 @@ npm run mount          # copy the PHP test overlays into the checkouts
 npm run test:ojs       # or test:omp, test:ops
 ```
 
-Full suites normally run on CI rather than locally. `npm run backlog` prints the housekeeping session's open work queue. Details are in `docs/process/harness.md`.
+Full suites normally run on CI rather than locally. `PKP_E2E_LINE=stable-3_5_0 npm run test:ojs` runs a version's suite instead; `npm run db` starts a MySQL or MariaDB server for the other database setups. `npm run backlog` prints the housekeeping session's open work queue. Details are in `docs/process/harness.md`.
