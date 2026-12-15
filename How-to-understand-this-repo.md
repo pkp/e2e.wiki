@@ -1,8 +1,8 @@
 # pkp-e2e — Repository Guide
 
-A high-level map of the [pkp-e2e](https://github.com/jardakotesovec/pkp-e2e) repository: what each area is for, where the reports live, and how to read them.
+A high-level map of the [pkp-e2e](https://github.com/pkp/e2e) repository: what each area is for, where the reports live, and how to read them.
 
-*Snapshot as of 5 December 2026 (updated from 21 November: regressions are now filed as date-named issues in `docs/issues/`, `docs/reports/` holds only research write-ups, new spec U76 for the Eidos theme). The repo is maintained by AI agents and changes daily, so counts and file names will drift. The structure described here is stable.*
+*Snapshot as of 12 December 2026 (updated from 5 December: new pkp-lib session that triages pkp/pkp-lib's issues and files `pkp-lib-…` issues here; the repos moved to `pkp/e2e` and `pkp/e2e-sec`). The repo is maintained by AI agents and changes daily, so counts and file names will drift. The structure described here is stable.*
 
 ---
 
@@ -17,6 +17,10 @@ pkp-e2e is the single home of the end-to-end (e2e) testing campaign for **OJS, O
 
 Nothing test-related lives in the application repositories themselves. The suites run from this repo against separate checkouts of the apps.
 
+**Not a place to report bugs yourself.** The issues here are written by the AI agents. A person who finds a bug reports it on [pkp/pkp-lib](https://github.com/pkp/pkp-lib/issues) as usual, even when an issue here already describes it (a link to that issue is welcome).
+
+On GitHub the repo is `pkp/e2e` and its private companion `pkp/e2e-sec` (until 7 December 2026 they were `jardakotesovec/pkp-e2e` and `jardakotesovec/pkp-e2e-sec`; old links redirect). The docs still call it "pkp-e2e".
+
 ### Who maintains it
 
 The work is done by a resident AI QA agent running scheduled sessions:
@@ -25,6 +29,7 @@ The work is done by a resident AI QA agent running scheduled sessions:
 |---|---|---|
 | **Upstream session** | Weekdays, midday | Reads new commits on the apps' `main` (and `stable-3_5_0` and `ore`), files confirmed regressions as issues assigned to the developer who made the change, keeps the suite in step with app changes. On Mondays its summary also gives the weekly regression count. |
 | **Housekeeping session** | Weekdays, 05:00 (Prague time) | Works through the backlog, builds or revises features, writes spec defects up as issue reports. |
+| **pkp-lib session** | On request ("run the pkp-lib triage") or on a schedule, short runs | Reads pkp/pkp-lib's open issues (each twice, by two independent readers), decides which are bugs and where they still show, and gives each bug that still matters an issue here. It writes nothing on pkp/pkp-lib except the "Related to" link between the two issues; the labels and comments it *would* add are listed in its tracking file. Rules: `docs/process/LIB-TRIAGE.md`. |
 
 The agent also takes on-request work from the team on Mattermost:
 
@@ -88,7 +93,7 @@ Most people only need `docs/`. The other folders are the test machinery. Everyth
 
 ### `docs/issues/`: defect write-ups for the team
 
-**What it is:** The largest folder. Each file is one problem written up for developers and filed as a GitHub issue on pkp-e2e. Everything broken is written up here, whichever session found it. There are two kinds, named differently.
+**What it is:** The largest folder. Each file is one problem written up for developers and filed as a GitHub issue on pkp-e2e. Everything broken is written up here, whichever session found it. There are three kinds, named differently.
 
 **Spec defects** come from a spec's Findings register and are named `U<feature>-<entry>-<short-description>.md`
 
@@ -102,6 +107,8 @@ So `U01-A10-edit-user-hides-clears-change-password.md` is entry A10 in the Login
 
 **Regressions** the upstream session confirmed in an app change (including a fix that missed part of its issue, or a problem a merged PR still carries) are named by date like the old reports: `<date>-<repo>-<PR or issue number>.md`, with a short slug added for a second finding of the same change, and `-ore` or `-stable-3_5_0` at the end when only that version has it. For example `2026-12-04-pkp-lib-13905.md`. Each is filed the same day, assigned to the developer who made the change, and its link posted to the team asking for a ruling. A team member can rule in a comment on the issue.
 
+**Bugs from pkp/pkp-lib** that the pkp-lib session confirmed are named `pkp-lib-<issue number>-<slug>.md`, for example `pkp-lib-13557-similar-articles-search-repeated.md` (a letter after the number, like `13731a`, when one pkp-lib issue holds several faults). They have no spec entry; their header names the pkp-lib issue as "this report's origin", and the two issues are linked under Relationships on GitHub. On GitHub they carry the label `from pkp-lib`, plus `not walked` when the fault was confirmed only in the code, and `has-pr` or `close-candidate` when those apply.
+
 **Every issue starts with the same header**, so you can triage from the top:
 - **Severity**: critical / high / medium / low
 - **Effort**: small / medium / large
@@ -114,9 +121,9 @@ This is followed by **Summary**, **Impact**, **Steps** (to reproduce), **Cause**
 
 **Lifecycle:** The file is deleted when the GitHub issue closes. Closed issues live on in git history.
 
-**To find issues for a feature:** filter by prefix, for example everything starting `U21-` for the submission wizard. The regressions are the files starting with a date (`2026-…`); the newest are what needs attention now.
+**To find issues for a feature:** filter by prefix, for example everything starting `U21-` for the submission wizard. The regressions are the files starting with a date (`2026-…`); the newest are what needs attention now. Bugs brought over from pkp/pkp-lib start with `pkp-lib-`.
 
-**Not here: security faults.** Anything that could be a security weakness, on any branch, is never written up here. It becomes a finding in the private repo `jardakotesovec/pkp-e2e-sec`, with its GitHub issue on that repo's own tracker.
+**Not here: security faults.** Anything that could be a security weakness, on any branch, is never written up here. It becomes a finding in the private repo `pkp/e2e-sec`, with its GitHub issue on that repo's own tracker.
 
 ---
 
@@ -132,13 +139,13 @@ This is followed by **Summary**, **Impact**, **Steps** (to reproduce), **Cause**
 
 **Issues vs reports in one line:** *issues* are everything broken: spec defects and the regressions that need the team's attention now. *Reports* are research.
 
-**Not here: plugin review reports.** Reviews of third-party plugins for the Plugin Gallery are private until the plugin's author has fixed what was found. They live in the private repo `jardakotesovec/pkp-e2e-sec` under `plugin-reviews/<product>-<version>.md`, and are posted in the requester's Mattermost thread. Nothing about a reviewed plugin appears in this repo, the gallery PR, or anywhere public. Ask a maintainer for access.
+**Not here: plugin review reports.** Reviews of third-party plugins for the Plugin Gallery are private until the plugin's author has fixed what was found. They live in the private repo `pkp/e2e-sec` under `plugin-reviews/<product>-<version>.md`, and are posted in the requester's Mattermost thread. Nothing about a reviewed plugin appears in this repo, the gallery PR, or anywhere public. Ask a maintainer for access.
 
 ---
 
 ### `docs/tracking/`: live status
 
-The dashboard of the campaign. These files only hold what's open; resolved items are removed. The exceptions are `regression-metrics.md`, whose weekly rows are kept as history, and `pkp-lib-triage.md`, which records every pkp-lib issue it reviewed whatever the outcome.
+The dashboard of the campaign. These files only hold what's open; resolved items are removed. The exceptions are `regression-metrics.md`, whose weekly rows are kept as history, and `pkp-lib-triage.md`, which keeps a row for every open pkp-lib issue the pkp-lib session has read, whatever the outcome (a row goes when its issue closes).
 
 | File | Use it to answer… |
 |---|---|
@@ -151,7 +158,7 @@ The dashboard of the campaign. These files only hold what's open; resolved items
 | `app-changes.md` | Which app bugs do the tests work around? |
 | `incidentals.md` | Things noticed in passing on another feature, waiting to be folded into a spec. |
 | `regression-metrics.md` | How many regressions were open, closed and new each week, and what closed them? (one row per week, kept as history; `npm run regressions` produces it) |
-| `pkp-lib-triage.md` | Which of the issues open on pkp/pkp-lib are still real bugs? (a triage of every issue open there on 5 November 2026: what kind of issue it is, whether a bug is still on `main` and 3.5, and the pkp-e2e issue tracking it; open bugs not yet tracked read "to file") |
+| `pkp-lib-triage.md` | Which of the issues open on pkp/pkp-lib are real bugs, and what happened to each? (the pkp-lib session's file: bug or not, where it still shows on `main`, 3.5, 3.4 and 3.3, its outcome such as filed, linked or close-candidate, the pkp-e2e issue tracking it, and the labels and comment it would leave on pkp-lib). `pkp-lib-triage-first-pass.md` is the earlier quick read of 5 November 2026, kept until the new pass is through. |
 | `coverage-revision/` | Working notes while a shipped feature's coverage is being revised (one file per feature, deleted when the revision closes). |
 | `friction.md` | What slowed the agents down (process feedback). |
 | `parity-ledger.md` | Evidence that test data matches what a real user would create. |
@@ -167,13 +174,14 @@ How the agents work. You rarely need this unless you're reviewing or changing th
 |---|---|
 | `RUNBOOK.md` | The main loop: how a feature goes from nothing to a verified spec with passing tests, and where each finding goes. |
 | `MAINTENANCE.md` | What the scheduled sessions do day to day (upstream sync, housekeeping, PR reviews, Mattermost norms). |
+| `LIB-TRIAGE.md` | How the pkp-lib session reads pkp/pkp-lib's issues, decides what is a bug, and what each bug gets. |
 | `VERSIONS.md` | How a stable version gets its own specs and tests in `lines/`, and how they are kept in step with `main`. |
 | `TEMPLATE.md` | How a spec is written. |
 | `REPORT.md` | How issues and reports are written, including the **severity and effort scales**. |
 | `PRINCIPLES.md` | The rules every test follows. |
 | `harness.md`, `patterns.md`, `scenarios.md`, `users.md` | How the test harness works, coding conventions, test data and the seeded user accounts. `harness.md` and `patterns.md` open with "Start here", naming the sections worth reading; the rest is reference. |
 | `dataset.md` | PKP's default test dataset; issue reproduction steps start from it. |
-| `briefs/` | Prompt templates for each type of sub-agent (spec author, test author, issue writer, the plugin reviewers `plugin-read` and `plugin-drive`, and `version.md`, the block added for work on a stable version). |
+| `briefs/` | Prompt templates for each type of sub-agent (spec author, test author, issue writer, the plugin reviewers `plugin-read` and `plugin-drive`, the pkp-lib readers `lib-read` and `lib-judge`, and `version.md`, the block added for work on a stable version). |
 
 ---
 
@@ -233,7 +241,7 @@ The test file names follow the spec numbers, so `apps/ojs/playwright/tests/U21-s
 ### `bin/` and `.github/`: tooling and CI
 
 - **`bin/`**: scripts behind the `npm run` commands (fetching app checkouts, mounting the PHP overlays, running suites, CI helpers), plus `plugin-fetch.js` and `plugin-sandbox.js` for plugin reviews.
-- **`bin/`** also has `line-cut.js`, which copies features into a version's folder under `lines/`.
+- **`bin/`** also has `line-cut.js`, which copies features into a version's folder under `lines/`, and `lib-triage.mjs` (`npm run lib-triage`), the pkp-lib session's queue.
 - **`.github/workflows/e2e.yml`**: runs all three suites on push, on pull requests to `main`, and **nightly** (the nightly also runs the `ore` suite). `run-app.yml` is the reusable job that the app repos (`pkp/ojs`, `pkp/omp`, `pkp/ops`) also call on their own pushes; it can run a version's suite from `lines/`.
 - **`.github/workflows/e2e-matrix.yml`**: once a day, runs `main`'s suites on the other PHP and database combinations PKP tests on (PHP 8.2; MySQL 8.0, MariaDB 10.11). Everything else runs on PHP 8.3 with PostgreSQL. Failures seen only there have their own section in `ci-triage.md`; details in `docs/process/MAINTENANCE.md` ("The configurations run").
 - **CI artifacts:** failed or flaky runs upload Playwright results and server logs to the GitHub Actions run (`playwright-artifacts-<app>-<shard>`).
@@ -254,9 +262,11 @@ The test file names follow the spec numbers, so `apps/ojs/playwright/tests/U21-s
 | Know whether a CI failure is already known | `docs/tracking/ci-triage.md` |
 | Find who should own an issue | `docs/tracking/assignments.md` |
 | See the weekly regression count | `docs/tracking/regression-metrics.md` |
+| See what the agents made of a pkp/pkp-lib issue | `docs/tracking/pkp-lib-triage.md` (and `docs/issues/pkp-lib-<number>-…`) |
+| Report a bug I found myself | [pkp/pkp-lib](https://github.com/pkp/pkp-lib/issues), not this repo |
 | Understand severity/effort labels | `docs/process/REPORT.md` |
 | Decode spec markers (⚠, 🐞, `{OJS OMP}`) | `docs/specs/GLOSSARY.md` → "Reading a spec" |
-| Find a plugin review report | Private repo `pkp-e2e-sec` → `plugin-reviews/` (not in this repo) |
+| Find a plugin review report | Private repo `pkp/e2e-sec` → `plugin-reviews/` (not in this repo) |
 | Understand how plugins are sandboxed | `sandbox/` and `docs/process/harness.md` → "The plugin sandbox" |
 | See the full documentation map | `docs/README.md` |
 
@@ -274,4 +284,4 @@ npm run mount          # copy the PHP test overlays into the checkouts
 npm run test:ojs       # or test:omp, test:ops
 ```
 
-Full suites normally run on CI rather than locally. `PKP_E2E_LINE=stable-3_5_0 npm run test:ojs` runs a version's suite instead; `npm run db` starts a MySQL or MariaDB server for the other database setups. `npm run backlog` prints the housekeeping session's open work queue. Details are in `docs/process/harness.md`.
+Full suites normally run on CI rather than locally. `PKP_E2E_LINE=stable-3_5_0 npm run test:ojs` runs a version's suite instead; `npm run db` starts a MySQL or MariaDB server for the other database setups. `npm run backlog` prints the housekeeping session's open work queue, and `npm run lib-triage` the pkp-lib session's. Details are in `docs/process/harness.md`.
